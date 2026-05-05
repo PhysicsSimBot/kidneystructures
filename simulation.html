@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excretory System Interactive Simulation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #60a5fa;
+            --secondary: #ec4899;
+            --accent: #f59e0b;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            
+            --cortex: #fca5a5;
+            --medulla: #fda4af;
+            --artery: #ef4444;
+            --vein: #3b82f6;
+            --filtrate: #fef08a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        #sidebar {
+            width: 300px;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1rem;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, var(--primary-light), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            padding: 0 1rem;
+        }
+
+        .nav-item {
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-item:hover {
+            background: var(--surface-hover);
+            color: var(--text-main);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary), #3b82f6);
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        .nav-number {
+            background: rgba(255, 255, 255, 0.2);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+
+        /* Main Content */
+        #main-content {
+            flex: 1;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .phase-container {
+            display: none;
+            padding: 3rem;
+            min-height: 100vh;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .phase-container.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phase-header {
+            margin-bottom: 2rem;
+        }
+
+        .phase-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .phase-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        /* Glass Cards */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            height: 100%;
+        }
+
+        /* Interactive Elements */
+        .interactive-svg {
+            width: 100%;
+            height: 100%;
+            max-height: 600px;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+        }
+
+        .clickable-path {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clickable-path:hover {
+            filter: brightness(1.2);
+            stroke: white;
+            stroke-width: 2px;
+        }
+
+        .clickable-path.selected {
+            filter: brightness(1.3);
+            stroke: var(--accent);
+            stroke-width: 3px;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .info-title {
+            font-size: 1.8rem;
+            color: var(--accent);
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .info-desc {
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        /* Drag and Drop */
+        .draggable {
+            background: var(--surface-hover);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: grab;
+            display: inline-block;
+            margin: 0.25rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.2s;
+        }
+        
+        .draggable:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .drop-zone {
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 1rem;
+            padding: 1rem;
+            min-height: 100px;
+            transition: all 0.3s;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary-light);
+            background: rgba(96, 165, 250, 0.1);
+        }
+
+        /* Quizzes */
+        .quiz-container {
+            margin-top: 2rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        /* Locks & Modal */
+        .nav-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .nav-item.locked:hover {
+            background: transparent;
+            color: var(--text-muted);
+            transform: none;
+        }
+        .quiz-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        .quiz-modal {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .quiz-question {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        .quiz-opt-btn {
+            background: var(--surface-hover);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: var(--text-main);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+        .quiz-opt-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .quiz-opt-btn.selected {
+            background: var(--primary);
+            border-color: var(--primary-light);
+        }
+        .quiz-opt-btn.correct {
+            background: var(--success) !important;
+            border-color: #059669 !important;
+        }
+        .quiz-opt-btn.incorrect {
+            background: var(--danger) !important;
+            border-color: #b91c1c !important;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav id="sidebar">
+        <div class="logo">Excretory System Interactive</div>
+        <div class="nav-item active" data-target="phase1" id="nav-phase1">
+            <span class="nav-number">1</span> Macro Anatomy
+        </div>
+        <div class="nav-item locked" data-target="phase2" id="nav-phase2">
+            <span class="nav-number">🔒</span> Nephron Structures
+        </div>
+        <div class="nav-item locked" data-target="phase3" id="nav-phase3">
+            <span class="nav-number">🔒</span> Three Processes
+        </div>
+        <div class="nav-item locked" data-target="phase4" id="nav-phase4">
+            <span class="nav-number">🔒</span> pH Regulation
+        </div>
+        <div class="nav-item locked" data-target="phase5" id="nav-phase5">
+            <span class="nav-number">🔒</span> Hormonal Regulation
+        </div>
+        <div class="nav-item locked" data-target="phase6" id="nav-phase6">
+            <span class="nav-number">🔒</span> Waste Products
+        </div>
+    </nav>
+
+    <div class="quiz-overlay" id="quiz-overlay">
+        <div class="quiz-modal">
+            <h2 id="quiz-title" style="margin-bottom: 1rem; color: var(--accent);">Phase Quiz</h2>
+            <p id="quiz-desc" class="text-muted" style="margin-bottom: 2rem;">You must score 4/4 to unlock the next phase.</p>
+            <div id="quiz-content">
+                <!-- Questions injected here -->
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:2rem; align-items:center;">
+                <p id="quiz-feedback" style="font-weight:bold; font-size:1.2rem;"></p>
+                <div>
+                    <button class="btn" id="quiz-close-btn" style="background:var(--surface-hover); margin-right:1rem;">Cancel</button>
+                    <button class="btn" id="quiz-submit-btn">Submit Quiz</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main id="main-content">
+        <!-- Phases will be injected here -->
+        
+        <!-- Phase 1: Macro Anatomy -->
+        <section id="phase1" class="phase-container active">
+            <div class="phase-header">
+                <h1 class="phase-title">Macro Anatomy</h1>
+                <p class="phase-subtitle">Orient yourself to the urinary system before zooming into the nephron.</p>
+            </div>
+            <div class="grid-2">
+                <div class="glass-card" style="display:flex; justify-content:center; align-items:center;">
+                    <svg class="interactive-svg" viewBox="0 0 400 500" id="kidney-svg">
+                        <defs>
+                            <linearGradient id="cortex-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fca5a5" />
+                                <stop offset="100%" stop-color="#ef4444" />
+                            </linearGradient>
+                            <linearGradient id="medulla-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fda4af" />
+                                <stop offset="100%" stop-color="#be123c" />
+                            </linearGradient>
+                            <linearGradient id="pelvis-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fef08a" />
+                                <stop offset="100%" stop-color="#ca8a04" />
+                            </linearGradient>
+                        </defs>
+                        
+                        <!-- Ureter -->
+                        <path class="clickable-path" data-p1="ureter" d="M180,350 L180,480 L220,480 L220,350 Z" fill="#fef08a" stroke="#ca8a04"/>
+                        <!-- Renal Vein -->
+                        <path class="clickable-path" data-p1="vein" d="M220,270 L350,270 L350,300 L220,300 Z" fill="#3b82f6" stroke="#1d4ed8"/>
+                        <!-- Renal Artery -->
+                        <path class="clickable-path" data-p1="artery" d="M210,230 L350,230 L350,260 L210,260 Z" fill="#ef4444" stroke="#b91c1c"/>
+                        
+                        <!-- Kidney Body (Cortex) -->
+                        <path class="clickable-path" data-p1="cortex" d="M200,50 C80,50 30,150 30,250 C30,350 80,450 200,450 C260,450 280,350 220,320 C180,300 180,200 220,180 C280,150 260,50 200,50 Z" fill="url(#cortex-grad)" stroke="#b91c1c" stroke-width="2"/>
+                        
+                        <!-- Medulla Pyramids -->
+                        <path class="clickable-path" data-p1="medulla" d="M80,150 L130,200 L80,250 Z" fill="url(#medulla-grad)" stroke="#7f1d1d"/>
+                        <path class="clickable-path" data-p1="medulla" d="M60,250 L120,280 L70,330 Z" fill="url(#medulla-grad)" stroke="#7f1d1d"/>
+                        <path class="clickable-path" data-p1="medulla" d="M110,380 L150,320 L180,390 Z" fill="url(#medulla-grad)" stroke="#7f1d1d"/>
+                        <path class="clickable-path" data-p1="medulla" d="M110,100 L160,160 L180,90 Z" fill="url(#medulla-grad)" stroke="#7f1d1d"/>
+                        
+                        <!-- Renal Pelvis -->
+                        <path class="clickable-path" data-p1="pelvis" d="M150,200 L220,180 L230,320 L150,300 L180,250 Z" fill="url(#pelvis-grad)" stroke="#ca8a04"/>
+                    </svg>
+                </div>
+                <div class="glass-card info-panel">
+                    <h2 class="info-title" id="p1-title">Select a Structure</h2>
+                    <p class="info-desc" id="p1-desc">Click on different parts of the kidney diagram to learn more about them.</p>
+                    
+                    <div style="margin-top:auto; padding-top:2rem; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                        <button class="btn take-quiz-btn" data-phase="1" style="width:100%; font-size:1.1rem; padding:1rem;">Take Phase 1 Quiz to Unlock Phase 2</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 2: Nephron Structures -->
+        <section id="phase2" class="phase-container">
+            <div class="phase-header">
+                <h1 class="phase-title">Nephron Structures</h1>
+                <p class="phase-subtitle">The microscopic functional unit of the kidney. Pay attention to what is in the Cortex vs. Medulla.</p>
+            </div>
+            <div class="grid-2">
+                <div class="glass-card" style="position:relative; display:flex; justify-content:center; align-items:center;">
+                    <!-- Background Zones -->
+                    <div style="position:absolute; top:0; left:0; width:100%; height:45%; background:rgba(252, 165, 165, 0.1); border-bottom:2px dashed #fca5a5; pointer-events:none; z-index:0; padding:1rem; color:#fca5a5; font-weight:800; font-size:1.5rem;">CORTEX</div>
+                    <div style="position:absolute; top:45%; left:0; width:100%; height:55%; background:rgba(253, 164, 175, 0.1); pointer-events:none; z-index:0; padding:1rem; color:#fda4af; font-weight:800; font-size:1.5rem; display:flex; align-items:flex-end;">MEDULLA</div>
+                    
+                    <svg class="interactive-svg" viewBox="0 0 600 600" id="nephron-svg" style="position:relative; z-index:1;">
+                        <defs>
+                            <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        </defs>
+                        <!-- Collecting Duct -->
+                        <path class="clickable-path" data-p2="collecting-duct" d="M500,100 L500,550 L540,550 L540,100 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                        <!-- DCT -->
+                        <path class="clickable-path" data-p2="dct" d="M350,200 C400,150 450,250 500,150" fill="none" stroke="#fef08a" stroke-width="15" stroke-linecap="round"/>
+                        <!-- Ascending Loop -->
+                        <path class="clickable-path" data-p2="ascending-loop" d="M350,450 L350,200" fill="none" stroke="#fef08a" stroke-width="15" stroke-linecap="round"/>
+                        <!-- Descending Loop -->
+                        <path class="clickable-path" data-p2="descending-loop" d="M250,200 L250,450 C250,500 350,500 350,450" fill="none" stroke="#fef08a" stroke-width="10" stroke-linecap="round"/>
+                        <!-- PCT -->
+                        <path class="clickable-path" data-p2="pct" d="M150,150 C200,100 200,250 250,200" fill="none" stroke="#fef08a" stroke-width="15" stroke-linecap="round"/>
+                        <!-- Bowman's Capsule -->
+                        <path class="clickable-path" data-p2="bowmans" d="M130,120 C180,120 180,180 130,180 C110,180 110,120 130,120 Z" fill="none" stroke="#fef08a" stroke-width="8"/>
+                        <!-- Glomerulus -->
+                        <circle class="clickable-path" data-p2="glomerulus" cx="130" cy="150" r="20" fill="#ef4444"/>
+                        <!-- Afferent Arteriole -->
+                        <path class="clickable-path" data-p2="afferent" d="M50,150 L110,150" fill="none" stroke="#ef4444" stroke-width="12"/>
+                        <!-- Efferent Arteriole -->
+                        <path class="clickable-path" data-p2="efferent" d="M150,150 L200,100" fill="none" stroke="#ef4444" stroke-width="6"/>
+                        <!-- Peritubular Capillaries (Simplified representation) -->
+                        <path class="clickable-path" data-p2="capillaries" d="M200,100 C250,50 300,300 400,200" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="5,5"/>
+                    </svg>
+                </div>
+                <div class="glass-card info-panel">
+                    <h2 class="info-title" id="p2-title">Select a Structure</h2>
+                    <p class="info-desc" id="p2-desc">Click on parts of the nephron to learn about their specific roles in filtration, reabsorption, and secretion.</p>
+                    <div style="margin-top:auto; padding-top:2rem; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                        <button class="btn take-quiz-btn" data-phase="2" style="width:100%; font-size:1.1rem; padding:1rem;">Take Phase 2 Quiz to Unlock Phase 3</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 3: Three Processes -->
+        <section id="phase3" class="phase-container">
+            <div class="phase-header">
+                <h1 class="phase-title">Three Processes of Urine Formation</h1>
+                <p class="phase-subtitle">Filtration, Reabsorption, and Secretion. Drag the substances to the correct locations.</p>
+            </div>
+            <div class="grid-2">
+                <div class="glass-card" style="display:flex; flex-direction:column; gap:1rem;">
+                    <h3>1. Filtration (Glomerulus &rarr; Bowman's Capsule)</h3>
+                    <p class="text-muted">What passes through and what stays in the blood?</p>
+                    <div style="display:flex; gap:1rem; min-height:120px;">
+                        <div class="drop-zone" id="dz-filtrate" style="flex:1;" data-accept="small">
+                            <strong>Filtrate (Enters Nephron)</strong><br><small>Water, Glucose, Amino acids, Urea, Salts, H+</small>
+                        </div>
+                        <div class="drop-zone" id="dz-blood" style="flex:1;" data-accept="large">
+                            <strong>Stays in Blood</strong><br><small>Proteins, RBCs, Platelets</small>
+                        </div>
+                    </div>
+                    
+                    <h3>2. Reabsorption vs Secretion</h3>
+                    <p class="text-muted">Reabsorption: Nephron &rarr; Blood. Secretion: Blood &rarr; Nephron.</p>
+                    <div style="display:flex; gap:1rem; min-height:120px;">
+                        <div class="drop-zone" id="dz-reabsorb" style="flex:1;" data-accept="reabsorb">
+                            <strong>Reabsorbed</strong><br><small>Valuable molecules back to blood</small>
+                        </div>
+                        <div class="drop-zone" id="dz-secrete" style="flex:1;" data-accept="secrete">
+                            <strong>Secreted</strong><br><small>Excess wastes to nephron</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-card info-panel">
+                    <h2 class="info-title">Substances Bank</h2>
+                    <p class="info-desc">Drag these items into the correct boxes on the left.</p>
+                    <div id="substance-bank" style="display:flex; flex-wrap:wrap; gap:0.5rem; background:rgba(0,0,0,0.2); padding:1rem; border-radius:0.5rem; min-height:150px;">
+                        <div class="draggable" draggable="true" data-type="small">Water</div>
+                        <div class="draggable" draggable="true" data-type="small">Glucose</div>
+                        <div class="draggable" draggable="true" data-type="small">Urea</div>
+                        <div class="draggable" draggable="true" data-type="large">Plasma Proteins</div>
+                        <div class="draggable" draggable="true" data-type="large">Red Blood Cells</div>
+                        <div class="draggable" draggable="true" data-type="reabsorb">HCO3- (Bicarbonate)</div>
+                        <div class="draggable" draggable="true" data-type="reabsorb">NaCl (Salt)</div>
+                        <div class="draggable" draggable="true" data-type="secrete">H+ Ions</div>
+                        <div class="draggable" draggable="true" data-type="secrete">K+ Ions</div>
+                    </div>
+                    <p id="p3-feedback" style="font-weight:600; color:var(--success); margin-bottom:1rem;"></p>
+                    <div style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                        <button class="btn take-quiz-btn" data-phase="3" style="width:100%; font-size:1.1rem; padding:1rem;">Take Phase 3 Quiz to Unlock Phase 4</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 4: pH Regulation -->
+        <section id="phase4" class="phase-container">
+            <div class="phase-header">
+                <h1 class="phase-title">pH Regulation</h1>
+                <p class="phase-subtitle">Maintaining the blood's bicarbonate buffer system.</p>
+            </div>
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; gap:2rem;">
+                <h3 style="color:var(--accent);">When Blood is Too Acidic (High H+)</h3>
+                <div style="display:flex; justify-content:space-between; width:100%; max-width:800px; position:relative;">
+                    
+                    <div style="flex:1; background:rgba(239, 68, 68, 0.1); border:2px solid var(--artery); padding:2rem; border-radius:1rem; text-align:center;">
+                        <h2>BLOOD (Capillary)</h2>
+                        <p style="font-size:2rem; font-weight:800; margin:1rem 0;">High H⁺</p>
+                        <button class="btn" id="btn-secrete" style="width:100%;">Secrete H⁺ &rarr;</button>
+                    </div>
+                    
+                    <div style="flex:1; background:rgba(254, 240, 138, 0.1); border:2px solid var(--filtrate); padding:2rem; border-radius:1rem; text-align:center; margin-left:2rem;">
+                        <h2>NEPHRON (Tubule)</h2>
+                        <p style="font-size:2rem; font-weight:800; margin:1rem 0;">Filtrate</p>
+                        <button class="btn" id="btn-reabsorb" style="width:100%; background:var(--success);">&larr; Reabsorb HCO₃⁻</button>
+                    </div>
+
+                    <!-- Animation particles -->
+                    <div id="h-particle" style="position:absolute; left:25%; top:50%; font-size:2rem; font-weight:800; color:var(--danger); opacity:0; transition:all 1s ease;">H⁺</div>
+                    <div id="hco3-particle" style="position:absolute; right:25%; top:60%; font-size:1.5rem; font-weight:800; color:var(--primary-light); opacity:0; transition:all 1s ease;">HCO₃⁻</div>
+
+                </div>
+                </div>
+                <div class="info-panel" style="max-width:800px; text-align:center; background:rgba(255,255,255,0.05); padding:1.5rem; border-radius:1rem;">
+                    <p id="p4-status">The blood uses a bicarbonate buffer system. Click the buttons above to see how the kidney responds to acidity.</p>
+                </div>
+                <div style="width:100%; max-width:800px; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                    <button class="btn take-quiz-btn" data-phase="4" style="width:100%; font-size:1.1rem; padding:1rem;">Take Phase 4 Quiz to Unlock Phase 5</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 5: Hormonal Regulation -->
+        <section id="phase5" class="phase-container">
+            <div class="phase-header">
+                <h1 class="phase-title">Hormonal Regulation</h1>
+                <p class="phase-subtitle">Build the feedback loop for a Dehydrated Person (ADH response) by dragging the steps in order.</p>
+            </div>
+            <div class="grid-2">
+                <div class="glass-card">
+                    <h3>Dehydration Causal Chain</h3>
+                    <div style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;">
+                        <div class="drop-zone sequence-zone" data-seq="1" style="min-height:60px; display:flex; align-items:center; padding:0.5rem 1rem;">1. Trigger</div>
+                        <div class="drop-zone sequence-zone" data-seq="2" style="min-height:60px; display:flex; align-items:center; padding:0.5rem 1rem;">2. Sensor</div>
+                        <div class="drop-zone sequence-zone" data-seq="3" style="min-height:60px; display:flex; align-items:center; padding:0.5rem 1rem;">3. Hormone</div>
+                        <div class="drop-zone sequence-zone" data-seq="4" style="min-height:60px; display:flex; align-items:center; padding:0.5rem 1rem;">4. Kidney Effect</div>
+                        <div class="drop-zone sequence-zone" data-seq="5" style="min-height:60px; display:flex; align-items:center; padding:0.5rem 1rem;">5. Outcome</div>
+                    </div>
+                </div>
+                <div class="glass-card info-panel">
+                    <h2 class="info-title">Steps Bank</h2>
+                    <p class="info-desc">Drag the correct steps into the causal chain.</p>
+                    <div id="seq-bank" style="display:flex; flex-direction:column; gap:0.5rem; background:rgba(0,0,0,0.2); padding:1rem; border-radius:0.5rem; min-height:200px;">
+                        <div class="draggable seq-drag" draggable="true" data-step="4">Increased water reabsorption at Collecting Duct</div>
+                        <div class="draggable seq-drag" draggable="true" data-step="1">High Osmotic Pressure (Dehydration)</div>
+                        <div class="draggable seq-drag" draggable="true" data-step="5">Urine output decreases (concentrated urine)</div>
+                        <div class="draggable seq-drag" draggable="true" data-step="3">Pituitary increases release of ADH</div>
+                        <div class="draggable seq-drag" draggable="true" data-step="2">Osmoreceptors in Hypothalamus detect</div>
+                    </div>
+                    <p id="p5-feedback" style="font-weight:600; color:var(--success); margin-bottom:1rem;"></p>
+                    <div style="margin-top:auto; padding-top:1rem; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                        <button class="btn take-quiz-btn" data-phase="5" style="width:100%; font-size:1.1rem; padding:1rem;">Take Phase 5 Quiz to Unlock Phase 6</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Phase 6: Wastes -->
+        <section id="phase6" class="phase-container">
+            <div class="phase-header">
+                <h1 class="phase-title">Waste Products & Deamination</h1>
+                <p class="phase-subtitle">Match the waste product to its origin.</p>
+            </div>
+            <div class="grid-2">
+                <div class="glass-card">
+                    <h3>Waste Products</h3>
+                    <div style="display:flex; flex-direction:column; gap:1rem; margin-top:1rem;">
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <div style="width:120px; font-weight:bold;">Ammonia</div>
+                            <div class="drop-zone match-zone" data-match="ammonia" style="flex:1; min-height:50px; padding:0.5rem;">Drop Origin Here</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <div style="width:120px; font-weight:bold;">Urea</div>
+                            <div class="drop-zone match-zone" data-match="urea" style="flex:1; min-height:50px; padding:0.5rem;">Drop Origin Here</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:1rem;">
+                            <div style="width:120px; font-weight:bold;">Uric Acid</div>
+                            <div class="drop-zone match-zone" data-match="uric" style="flex:1; min-height:50px; padding:0.5rem;">Drop Origin Here</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card info-panel">
+                    <h2 class="info-title">Origins</h2>
+                    <div id="match-bank" style="display:flex; flex-direction:column; gap:0.5rem; background:rgba(0,0,0,0.2); padding:1rem; border-radius:0.5rem; min-height:200px;">
+                        <div class="draggable match-drag" draggable="true" data-origin="uric">Breakdown of DNA / nucleic acids</div>
+                        <div class="draggable match-drag" draggable="true" data-origin="ammonia">Deamination of amino acids in liver</div>
+                        <div class="draggable match-drag" draggable="true" data-origin="urea">Ammonia + CO₂ combined in liver</div>
+                    </div>
+                    <p id="p6-feedback" style="margin-top:auto; font-weight:600; color:var(--success);"></p>
+                </div>
+            </div>
+        </section>
+        
+    </main>
+
+    <script>
+        window.onerror = function(msg, url, line, col, error) {
+            const errDiv = document.createElement('div');
+            errDiv.style = "position:fixed; top:0; left:0; z-index:9999; background:red; color:white; padding:10px; width:100%;";
+            errDiv.innerHTML = "JS Error: " + msg + " at " + line + ":" + col;
+            document.body.prepend(errDiv);
+            return false;
+        };
+        // Navigation Logic
+        const navItems = document.querySelectorAll('.nav-item');
+        const phases = document.querySelectorAll('.phase-container');
+
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                if (item.classList.contains('locked')) {
+                    item.style.animation = 'none';
+                    item.offsetHeight; // trigger reflow
+                    item.style.animation = 'shake 0.4s';
+                    return;
+                }
+                // Update active nav
+                navItems.forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+
+                // Update active phase
+                const targetId = item.getAttribute('data-target');
+                phases.forEach(p => {
+                    p.classList.remove('active');
+                    if(p.id === targetId) {
+                        p.classList.add('active');
+                    }
+                });
+            });
+        });
+        // Phase 1 Data
+        const p1Data = {
+            'cortex': { title: 'Renal Cortex', desc: 'Outer region of the kidney; contains the glomerulus, Bowman\'s capsule, proximal convoluted tubule, and distal convoluted tubule of the nephron.' },
+            'medulla': { title: 'Renal Medulla', desc: 'Inner region; contains the loop of Henle and collecting ducts. The osmotic gradient here is crucial for water reabsorption.' },
+            'pelvis': { title: 'Renal Pelvis', desc: 'Funnel-shaped area where urine collects before draining into the ureter.' },
+            'artery': { title: 'Renal Artery', desc: 'Brings blood INTO the kidney (blood to be filtered); branches from the aorta.' },
+            'vein': { title: 'Renal Vein', desc: 'Carries filtered blood AWAY from the kidney; drains into the inferior vena cava.' },
+            'ureter': { title: 'Ureter', desc: 'Tube that transports urine from the renal pelvis to the urinary bladder.' }
+        };
+
+        document.querySelectorAll('#kidney-svg .clickable-path').forEach(path => {
+            path.addEventListener('click', (e) => {
+                document.querySelectorAll('#kidney-svg .clickable-path').forEach(p => p.classList.remove('selected'));
+                e.target.classList.add('selected');
+                const key = e.target.getAttribute('data-p1');
+                document.getElementById('p1-title').textContent = p1Data[key].title;
+                document.getElementById('p1-desc').textContent = p1Data[key].desc;
+            });
+        });
+
+        // Phase 2 Data
+        const p2Data = {
+            'afferent': { title: 'Afferent Arteriole (Cortex)', desc: 'Small artery bringing blood TO the glomerulus. It has a wider diameter than the efferent arteriole, creating high pressure.' },
+            'glomerulus': { title: 'Glomerulus (Cortex)', desc: 'A high-pressure ball of capillaries where FILTRATION occurs. Small molecules are pushed out of the blood.' },
+            'efferent': { title: 'Efferent Arteriole (Cortex)', desc: 'Carries blood AWAY from the glomerulus. Narrower diameter maintains high glomerular pressure.' },
+            'bowmans': { title: 'Bowman\'s Capsule (Cortex)', desc: 'Cup-shaped structure surrounding the glomerulus that collects the filtrate.' },
+            'pct': { title: 'Proximal Convoluted Tubule (Cortex)', desc: 'First tubule. Reabsorbs MOST nutrients and ions (glucose, amino acids, Na+, H2O) back into blood.' },
+            'descending-loop': { title: 'Descending Loop of Henle (Medulla)', desc: 'Permeable to WATER (moves by osmosis), concentrating the filtrate. NOT permeable to salts.' },
+            'ascending-loop': { title: 'Ascending Loop of Henle (Medulla)', desc: 'Permeable to SALTS (actively pumped out), NOT permeable to water. Builds the osmotic gradient.' },
+            'dct': { title: 'Distal Convoluted Tubule (Cortex)', desc: 'Fine-tuning section. Reabsorbs NaCl, water. Key target for ADH and aldosterone.' },
+            'collecting-duct': { title: 'Collecting Duct (Medulla)', desc: 'Final concentration of urine. Reabsorbs water (controlled by ADH).' },
+            'capillaries': { title: 'Peritubular Capillaries', desc: 'Network surrounding tubules. Where reabsorbed substances re-enter blood and secreted substances leave.' }
+        };
+
+        document.querySelectorAll('#nephron-svg .clickable-path').forEach(path => {
+            path.addEventListener('click', (e) => {
+                document.querySelectorAll('#nephron-svg .clickable-path').forEach(p => p.classList.remove('selected'));
+                e.target.classList.add('selected');
+                const key = e.target.getAttribute('data-p2');
+                document.getElementById('p2-title').textContent = p2Data[key].title;
+                document.getElementById('p2-desc').textContent = p2Data[key].desc;
+            });
+        });
+        
+        // Phase 3 Drag and Drop Logic
+        const draggables = document.querySelectorAll('.draggable');
+        const dropZones = document.querySelectorAll('.drop-zone');
+        const p3Feedback = document.getElementById('p3-feedback');
+
+        draggables.forEach(draggable => {
+            draggable.addEventListener('dragstart', () => {
+                draggable.classList.add('dragging');
+            });
+            draggable.addEventListener('dragend', () => {
+                draggable.classList.remove('dragging');
+            });
+        });
+
+        dropZones.forEach(zone => {
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('drag-over');
+            });
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drag-over');
+            });
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+                const draggable = document.querySelector('.dragging');
+                if(!draggable) return;
+                
+                const type = draggable.getAttribute('data-type');
+                const accept = zone.getAttribute('data-accept');
+                
+                if(type === accept) {
+                    zone.appendChild(draggable);
+                    p3Feedback.textContent = "Correct! " + draggable.textContent + " belongs there.";
+                    p3Feedback.style.color = "var(--success)";
+                } else {
+                    p3Feedback.textContent = "Incorrect. " + draggable.textContent + " doesn't go there.";
+                    p3Feedback.style.color = "var(--danger)";
+                }
+            });
+        });
+
+        // Phase 4 Animation Logic
+        document.getElementById('btn-secrete').addEventListener('click', () => {
+            const h = document.getElementById('h-particle');
+            h.style.opacity = '1';
+            h.style.transform = 'translateX(0)';
+            setTimeout(() => {
+                h.style.transform = 'translateX(400px)';
+            }, 100);
+            setTimeout(() => {
+                h.style.opacity = '0';
+                h.style.transform = 'translateX(0)';
+                document.getElementById('p4-status').innerHTML = "<b>Secretion:</b> H⁺ is secreted into the filtrate to lower blood acidity.";
+            }, 1100);
+        });
+
+        document.getElementById('btn-reabsorb').addEventListener('click', () => {
+            const hco3 = document.getElementById('hco3-particle');
+            hco3.style.opacity = '1';
+            hco3.style.transform = 'translateX(0)';
+            setTimeout(() => {
+                hco3.style.transform = 'translateX(-400px)';
+            }, 100);
+            setTimeout(() => {
+                hco3.style.opacity = '0';
+                hco3.style.transform = 'translateX(0)';
+                document.getElementById('p4-status').innerHTML = "<b>Reabsorption:</b> HCO₃⁻ is reabsorbed into the blood to act as a buffer and neutralize H⁺.";
+            }, 1100);
+        });
+
+        // Phase 5 & 6 Shared Logic
+        const seqZones = document.querySelectorAll('.sequence-zone');
+        const p5Feedback = document.getElementById('p5-feedback');
+        
+        seqZones.forEach(zone => {
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+                const draggable = document.querySelector('.dragging');
+                if(!draggable || !draggable.classList.contains('seq-drag')) return;
+                
+                const step = draggable.getAttribute('data-step');
+                const seq = zone.getAttribute('data-seq');
+                
+                if(step === seq) {
+                    zone.innerHTML = '';
+                    zone.appendChild(draggable);
+                    p5Feedback.textContent = "Correct step!";
+                    p5Feedback.style.color = "var(--success)";
+                } else {
+                    p5Feedback.textContent = "Incorrect sequence.";
+                    p5Feedback.style.color = "var(--danger)";
+                }
+            });
+        });
+        const matchZones = document.querySelectorAll('.match-zone');
+        const p6Feedback = document.getElementById('p6-feedback');
+
+        matchZones.forEach(zone => {
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+                const draggable = document.querySelector('.dragging');
+                if(!draggable || !draggable.classList.contains('match-drag')) return;
+                
+                const origin = draggable.getAttribute('data-origin');
+                const match = zone.getAttribute('data-match');
+                
+                if(origin === match) {
+                    zone.innerHTML = '';
+                    zone.appendChild(draggable);
+                    p6Feedback.textContent = "Correct match!";
+                    p6Feedback.style.color = "var(--success)";
+                } else {
+                    p6Feedback.textContent = "Incorrect match.";
+                    p6Feedback.style.color = "var(--danger)";
+                }
+            });
+        });
+        
+        // --- QUIZ ENGINE AND QUESTION BANKS ---
+        const questionBanks = {
+            1: [
+                { q: "Which structures are found in the renal medulla?", opts: ["Loop of Henle & collecting ducts", "Glomerulus & Bowman's capsule", "Renal artery & vein", "Ureters & bladder"], a: 0 },
+                { q: "Blood enters the kidney through the _____ and exits through the _____.", opts: ["renal artery; renal vein", "renal vein; ureter", "ureter; urethra", "renal pelvis; renal vein"], a: 0 },
+                { q: "Put these in order for urine leaving the body:", opts: ["pelvis → ureter → bladder → urethra", "ureter → pelvis → urethra → bladder", "bladder → ureter → pelvis → urethra", "pelvis → urethra → bladder → ureter"], a: 0 },
+                { q: "Which structure brings unfiltered blood into the kidney?", opts: ["Renal artery", "Renal vein", "Ureter", "Renal pelvis"], a: 0 },
+                { q: "Which structure carries filtered blood away from the kidney?", opts: ["Renal vein", "Renal artery", "Ureter", "Urethra"], a: 0 },
+                { q: "The outer region of the kidney is called the:", opts: ["Renal cortex", "Renal medulla", "Renal pelvis", "Adrenal gland"], a: 0 },
+                { q: "The inner region of the kidney containing pyramids is the:", opts: ["Renal medulla", "Renal cortex", "Renal pelvis", "Bowman's capsule"], a: 0 },
+                { q: "Where does urine collect before draining into the ureter?", opts: ["Renal pelvis", "Renal medulla", "Urinary bladder", "Collecting duct"], a: 0 },
+                { q: "The ureter transports urine to the:", opts: ["Urinary bladder", "Kidney", "Urethra", "Outside the body"], a: 0 },
+                { q: "The exit passage for urine from the body is the:", opts: ["Urethra", "Ureter", "Renal pelvis", "Renal vein"], a: 0 }
+            ],
+            2: [
+                { q: "Match the glomerulus location:", opts: ["Cortex", "Medulla", "Pelvis", "Ureter"], a: 0 },
+                { q: "Filtration occurs between which two structures?", opts: ["Glomerulus and Bowman's capsule", "PCT and DCT", "Loop of Henle and Collecting duct", "Afferent and Efferent arterioles"], a: 0 },
+                { q: "Which part of the nephron is impermeable to water but transports salts?", opts: ["Ascending loop of Henle", "Descending loop of Henle", "Collecting duct", "Proximal tubule"], a: 0 },
+                { q: "Where is most glucose reabsorbed?", opts: ["Proximal convoluted tubule", "Distal convoluted tubule", "Loop of Henle", "Bowman's capsule"], a: 0 },
+                { q: "The afferent arteriole is:", opts: ["Wider than the efferent arteriole", "Narrower than the efferent arteriole", "The exact same size", "Not found in the cortex"], a: 0 },
+                { q: "The loop of Henle is located primarily in the:", opts: ["Medulla", "Cortex", "Renal pelvis", "Bladder"], a: 0 },
+                { q: "Final concentration of urine occurs in the:", opts: ["Collecting duct", "Glomerulus", "Proximal tubule", "Renal artery"], a: 0 },
+                { q: "Which structure collects the filtrate immediately after the glomerulus?", opts: ["Bowman's capsule", "Loop of Henle", "Collecting duct", "Distal tubule"], a: 0 },
+                { q: "Peritubular capillaries run alongside the tubules to facilitate:", opts: ["Reabsorption and secretion", "Filtration only", "Urine storage", "Blood pressure regulation solely"], a: 0 },
+                { q: "The distal convoluted tubule is located in the:", opts: ["Cortex", "Medulla", "Pelvis", "Ureter"], a: 0 }
+            ],
+            3: [
+                { q: "A substance found in the glomerulus but NOT in Bowman's capsule would be:", opts: ["Plasma proteins", "Water", "Glucose", "Urea"], a: 0 },
+                { q: "Which material would NOT normally be found in glomerular filtrate?", opts: ["Red blood cells", "Amino acids", "NaCl", "H+ ions"], a: 0 },
+                { q: "A substance reabsorbed by active transport in the nephron is:", opts: ["Sodium chloride", "Water", "Urea", "Carbon dioxide"], a: 0 },
+                { q: "Which process moves excess H+ and K+ from blood into nephron?", opts: ["Secretion", "Reabsorption", "Filtration", "Deamination"], a: 0 },
+                { q: "The concentration of urea would be greatest in which area?", opts: ["Collecting duct", "Bowman's capsule", "Renal artery", "Proximal tubule"], a: 0 },
+                { q: "High urea could be caused by excessive intake of:", opts: ["Protein", "Carbohydrates", "Fats", "Water"], a: 0 },
+                { q: "Reabsorption is the movement of substances from the:", opts: ["Filtrate into the blood", "Blood into the filtrate", "Kidney into the bladder", "Liver into the kidney"], a: 0 },
+                { q: "Secretion is the movement of substances from the:", opts: ["Blood into the filtrate", "Filtrate into the blood", "Bladder into the urethra", "Glomerulus into Bowman's"], a: 0 },
+                { q: "Filtration is driven primarily by:", opts: ["Blood pressure", "Osmosis", "Active transport", "Diffusion"], a: 0 },
+                { q: "Water reabsorption in the descending loop occurs via:", opts: ["Osmosis", "Active transport", "Secretion", "Filtration"], a: 0 }
+            ],
+            4: [
+                { q: "During pH regulation, which ion is secreted from the blood into the nephron?", opts: ["H+", "HCO3-", "Na+", "K+"], a: 0 },
+                { q: "Which ion diffuses back into the blood to act as a buffer?", opts: ["HCO3-", "H+", "Cl-", "NH3"], a: 0 },
+                { q: "If blood is too acidic, the kidney will:", opts: ["Secrete H+ and reabsorb HCO3-", "Reabsorb H+ and secrete HCO3-", "Secrete both", "Reabsorb both"], a: 0 },
+                { q: "The bicarbonate buffer system formula involves:", opts: ["Bicarbonate and Carbonic acid", "Ammonia and Urea", "Sodium and Potassium", "Lactic acid"], a: 0 },
+                { q: "Where does most H+ secretion occur?", opts: ["Proximal and distal tubules", "Loop of Henle", "Glomerulus", "Collecting duct"], a: 0 },
+                { q: "Removing H+ from the blood helps to:", opts: ["Raise blood pH (make it less acidic)", "Lower blood pH", "Increase blood volume", "Decrease blood pressure"], a: 0 },
+                { q: "Reabsorbing HCO3- helps to:", opts: ["Restore the blood buffer system", "Eliminate waste", "Increase urine concentration", "Dilute the blood"], a: 0 },
+                { q: "CO2 in the peritubular capillaries is converted to:", opts: ["Bicarbonate and H+", "Urea", "Ammonia", "Glucose"], a: 0 }
+            ],
+            5: [
+                { q: "Osmoreceptors inhibit ADH release when:", opts: ["Body fluids are too dilute", "Body is dehydrated", "Blood pressure is low", "Blood is too acidic"], a: 0 },
+                { q: "A decrease in ADH causes:", opts: ["Decreased water reabsorption and increased urine", "Increased water reabsorption", "No change in urine", "Decreased blood pressure"], a: 0 },
+                { q: "Alcohol and coffee are diuretics, meaning they:", opts: ["Inhibit ADH and increase urine", "Stimulate ADH", "Increase salt reabsorption", "Decrease blood flow to kidney"], a: 0 },
+                { q: "Excess glucose in urine suggests:", opts: ["Diabetes mellitus", "Diabetes insipidus", "Kidney stones", "Dehydration"], a: 0 },
+                { q: "Concentrated urine production requires ADH acting on:", opts: ["Distal tubule and collecting duct", "Proximal tubule", "Glomerulus", "Loop of Henle"], a: 0 },
+                { q: "An increase in aldosterone causes:", opts: ["Increased sodium reabsorption and blood pressure", "Decreased sodium reabsorption", "Increased urine output", "Decreased blood volume"], a: 0 },
+                { q: "ADH is produced by the:", opts: ["Hypothalamus", "Adrenal glands", "Kidney", "Liver"], a: 0 },
+                { q: "Aldosterone is released by the:", opts: ["Adrenal glands", "Hypothalamus", "Pituitary gland", "Pancreas"], a: 0 },
+                { q: "Diabetes insipidus is characterized by:", opts: ["Failure to release or respond to ADH", "High blood sugar", "Excess glucose in urine", "Low urine output"], a: 0 },
+                { q: "If you drink 6 glasses of water, your urine output will:", opts: ["Increase", "Decrease", "Stay the same", "Stop completely"], a: 0 }
+            ]
+        };
+
+        let currentPhaseForQuiz = 1;
+        let currentQuizQuestions = [];
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function openQuiz(phase) {
+            currentPhaseForQuiz = parseInt(phase);
+            document.getElementById('quiz-title').textContent = `Phase ${phase} Mini-Quiz`;
+            document.getElementById('quiz-feedback').textContent = '';
+            document.getElementById('quiz-overlay').style.display = 'flex';
+            
+            // Randomly select 4 questions
+            const bank = [...questionBanks[phase]];
+            shuffleArray(bank);
+            currentQuizQuestions = bank.slice(0, 4).map(q => {
+                const options = q.opts.map((opt, i) => ({ text: opt, isCorrect: i === q.a }));
+                shuffleArray(options);
+                return { q: q.q, options: options };
+            });
+
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-content');
+            container.innerHTML = '';
+            currentQuizQuestions.forEach((qObj, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'quiz-question';
+                qDiv.innerHTML = `<h3 style="font-size:1.2rem; margin-bottom:1rem;">${index + 1}. ${qObj.q}</h3><div class="quiz-options" id="q-opts-${index}"></div>`;
+                container.appendChild(qDiv);
+                
+                const optContainer = document.getElementById(`q-opts-${index}`);
+                qObj.options.forEach((opt) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'quiz-opt-btn';
+                    btn.textContent = opt.text;
+                    btn.dataset.correct = opt.isCorrect;
+                    btn.addEventListener('click', () => {
+                        Array.from(optContainer.children).forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                    });
+                    optContainer.appendChild(btn);
+                });
+            });
+        }
+
+        document.querySelectorAll('.take-quiz-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                openQuiz(e.target.getAttribute('data-phase'));
+            });
+        });
+
+        document.getElementById('quiz-close-btn').addEventListener('click', () => {
+            document.getElementById('quiz-overlay').style.display = 'none';
+        });
+
+        document.getElementById('quiz-submit-btn').addEventListener('click', () => {
+            let score = 0;
+            let answeredAll = true;
+            
+            // Prevent double-clicking
+            if(document.getElementById('quiz-feedback').textContent.includes('Score:')) return;
+
+            currentQuizQuestions.forEach((_, index) => {
+                const optContainer = document.getElementById(`q-opts-${index}`);
+                const selected = optContainer.querySelector('.selected');
+                if (!selected) {
+                    answeredAll = false;
+                    return;
+                }
+                const isCorrect = selected.dataset.correct === 'true';
+                if (isCorrect) {
+                    score++;
+                    selected.classList.add('correct');
+                } else {
+                    selected.classList.add('incorrect');
+                    Array.from(optContainer.children).forEach(b => {
+                        if(b.dataset.correct === 'true') b.classList.add('correct');
+                    });
+                }
+            });
+
+            if (!answeredAll) {
+                document.getElementById('quiz-feedback').textContent = 'Please answer all questions!';
+                document.getElementById('quiz-feedback').style.color = 'var(--accent)';
+                return;
+            }
+
+            if (score === 4) {
+                document.getElementById('quiz-feedback').textContent = `Score: 4/4. Phase ${currentPhaseForQuiz + 1} Unlocked!`;
+                document.getElementById('quiz-feedback').style.color = 'var(--success)';
+                const nextPhase = currentPhaseForQuiz + 1;
+                const nextNav = document.getElementById(`nav-phase${nextPhase}`);
+                if (nextNav) {
+                    nextNav.classList.remove('locked');
+                    nextNav.querySelector('.nav-number').textContent = nextPhase;
+                }
+                setTimeout(() => {
+                    document.getElementById('quiz-overlay').style.display = 'none';
+                    if (nextNav) nextNav.click();
+                }, 2000);
+            } else {
+                document.getElementById('quiz-feedback').textContent = `Score: ${score}/4. You must get 4/4. Retrying...`;
+                document.getElementById('quiz-feedback').style.color = 'var(--danger)';
+                setTimeout(() => {
+                    openQuiz(currentPhaseForQuiz); // re-randomize
+                }, 3000);
+            }
+        });    </script>
+</body>
+</html>
